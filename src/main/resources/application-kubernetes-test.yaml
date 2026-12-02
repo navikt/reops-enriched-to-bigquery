@@ -1,8 +1,8 @@
 spring:
   kafka:
-    topic: team-researchops.analytics-test-enriched
-    website-topic: team-researchops.analytics-test-website
-    dlt-topic: team-researchops.analytics-test-bigquery-dlt
+    topic: team-researchops.analytics-enriched-test
+    website-topic: team-researchops.analytics-website-test
+    dlt-topic: team-researchops.analytics-bigquery-dlt-test
     consumer:
       group-id: reops-enriched-to-bigquery-test
     listener:
