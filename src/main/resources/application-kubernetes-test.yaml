@@ -1,0 +1,13 @@
+spring:
+  kafka:
+    topic: team-researchops.analytics-enriched-test
+    website-topic: team-researchops.analytics-website-test
+    dlt-topic: team-researchops.analytics-bigquery-dlt-test
+    consumer:
+      group-id: reops-enriched-to-bigquery-test
+    listener:
+      concurrency: 1
+
+reops:
+  bigquery:
+    dataset: umami_test
