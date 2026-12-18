@@ -1,47 +1,44 @@
-name: "Deploy Test (Manual)"
+name: 'Deploy to test'
+run-name: 'Deploy ${{ github.ref_name }} to test'
 
+# Deploys the branch chosen in "Use workflow from" to the test app (reops-enriched-to-bigquery-test) in dev-gcp.
 on:
   workflow_dispatch:
-    inputs:
-      branch:
-        description: "Branch to build, including a PR's source branch in this repository"
-        type: string
-        default: main
 
 concurrency:
-  group: deploy-test-manual
+  group: deploy-test
   cancel-in-progress: false
+  queue: max
 
 jobs:
-  deploy-test:
-    if: github.ref == 'refs/heads/main'
-    runs-on: ubuntu-latest-8-cores
-    environment: dev
+  ci:
+    name: 'CI'
+    uses: ./.github/workflows/ci.yaml
+    permissions:
+      contents: read
+
+  build:
+    name: 'Build'
+    needs: ci
+    uses: navikt/reops-workflows/.github/workflows/build.yaml@v1
+    permissions:
+      contents: read
+      packages: read
+      id-token: write
+    with:
+      runner: ubuntu-latest-8-cores
+      build-args: CI=true
+
+  deploy:
+    name: 'Deploy'
+    needs: build
+    uses: navikt/reops-workflows/.github/workflows/deploy.yaml@v1
     permissions:
       contents: read
       id-token: write
-    steps:
-      - uses: actions/checkout@v6
-        with:
-          ref: refs/heads/${{ inputs.branch }}
-          persist-credentials: false
-      - name: Require test Spring profile in selected branch
-        run: test -f src/main/resources/application-kubernetes-test.yaml
-      - name: Build and push test image
-        id: image
-        uses: nais/docker-build-push@v0
-        with:
-          team: team-researchops
-          identity_provider: ${{ secrets.NAIS_WORKLOAD_IDENTITY_PROVIDER }}
-          project_id: ${{ vars.NAIS_MANAGEMENT_PROJECT_ID }}
-          image_suffix: test
-          build_args: CI=true
-      - uses: actions/checkout@v6
-        with:
-          persist-credentials: false
-      - name: Deploy enriched-to-bigquery to test
-        uses: nais/deploy/actions/deploy@v2
-        env:
-          CLUSTER: dev-gcp
-          RESOURCE: .nais/nais-test.yaml
-          VAR: image=${{ steps.image.outputs.image }}
+    with:
+      cluster: dev-gcp
+      environment: test
+      manifest: .nais/nais-test.yaml
+      ref: ${{ needs.build.outputs.source-sha }}
+      image: ${{ needs.build.outputs.image }}

@@ -1,0 +1,33 @@
+name: 'Release'
+
+# Every merge to main is tested, built once, and the same image is deployed to dev and then prod.
+# The prod deploy tags the commit as release-<timestamp>, used by refresh and rollback.
+on:
+  push:
+    branches: [main]
+
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+  queue: max
+
+jobs:
+  ci:
+    name: 'CI'
+    uses: ./.github/workflows/ci.yaml
+    permissions:
+      contents: read
+
+  release:
+    name: 'Release'
+    needs: ci
+    uses: navikt/reops-workflows/.github/workflows/release-dev-prod.yaml@v1
+    permissions:
+      contents: write
+      packages: read
+      id-token: write
+    with:
+      dev-manifest: .nais/nais-dev.yaml
+      prod-manifest: .nais/nais-prod.yaml
+      runner: ubuntu-latest-8-cores
+      build-args: CI=true

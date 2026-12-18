@@ -1,0 +1,30 @@
+name: 'Roll back'
+run-name: 'Roll back dev and prod to ${{ inputs.tag }}'
+
+# Redeploys the exact image recorded in a release tag to dev and prod. Find tags under Tags on GitHub,
+# or with: git ls-remote --tags origin 'release-*'
+# How release tags and images relate: https://github.com/navikt/reops-workflows/blob/main/docs/tagger-og-images.md
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Release tag to roll back to, for example release-20261127-101500'
+        type: string
+        required: true
+
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+  queue: max
+
+jobs:
+  rollback:
+    name: 'Roll back'
+    uses: navikt/reops-workflows/.github/workflows/rollback-dev-prod.yaml@v1
+    permissions:
+      contents: write
+      id-token: write
+    with:
+      tag: ${{ inputs.tag }}
+      dev-manifest: .nais/nais-dev.yaml
+      prod-manifest: .nais/nais-prod.yaml
